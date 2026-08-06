@@ -1,0 +1,16 @@
+[package]
+name = "modbusim-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Async runtime for TCP/Serial handling
+tokio = { version = "1.53", features = ["full"] }
+
+# Serialization for the HTML frontend communication
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Modern, async web framework built on top of Tokio
+axum = "0.7"
+tower-http = { version = "0.7", features = ["cors"] }
