@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModbusIM-RS — PLC Simulator Dashboard</title>
+<meta name="description" content="Modbus TCP PLC Simulator Web Dashboard — Real-time register monitoring and control">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;--bg4:#21283b;
+  --border:#30363d;--border2:#444c56;
+  --text:#e6edf3;--text2:#8b949e;--text3:#6e7681;
+  --green:#00e676;--green2:#00c853;--amber:#ffab00;--red:#ff5252;
+  --blue:#448aff;--cyan:#00e5ff;--purple:#b388ff;
+  --font-ui:'Inter',system-ui,sans-serif;
+  --font-mono:'Roboto Mono',monospace;
+  --radius:8px;--radius-sm:4px;
+}
+html{font-size:14px}
+body{font-family:var(--font-ui);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--blue);text-decoration:none}
+
+/* Header */
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.header h1{font-size:1.15rem;font-weight:700;background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.header .subtitle{color:var(--text3);font-size:.8rem;border-left:1px solid var(--border);padding-left:12px}
+.status-pills{display:flex;gap:8px;margin-left:auto}
+.pill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.75rem;color:var(--text2);transition:all .2s}
+.pill .dot{width:7px;height:7px;border-radius:50%;animation:pulse 2s infinite}
+.dot.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot.off{background:var(--red);box-shadow:0 0 6px var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* Layout */
+.main{display:grid;grid-template-columns:1fr 320px;gap:0;flex:1;overflow:hidden}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;padding:12px 16px 0;background:var(--bg)}
+.tab{padding:8px 16px;border-radius:var(--radius) var(--radius) 0 0;cursor:pointer;font-size:.8rem;font-weight:500;color:var(--text2);background:var(--bg2);border:1px solid transparent;transition:all .2s;user-select:none}
+.tab:hover{color:var(--text);background:var(--bg3)}
+.tab.active{color:var(--green);background:var(--bg3);border-color:var(--border);border-bottom-color:var(--bg3)}
+
+/* Grid controls */
+.grid-controls{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.grid-controls label{font-size:.75rem;color:var(--text2)}
+.grid-controls input,.grid-controls select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:var(--radius-sm);font-size:.75rem;font-family:var(--font-mono)}
+.grid-controls input:focus,.grid-controls select:focus{outline:none;border-color:var(--blue)}
+.grid-controls button{background:var(--bg);border:1px solid var(--border);color:var(--text2);padding:4px 10px;border-radius:var(--radius-sm);font-size:.75rem;cursor:pointer;transition:all .15s}
+.grid-controls button:hover{border-color:var(--green);color:var(--green)}
+
+/* Register table */
+.grid-panel{overflow:auto;background:var(--bg3);flex:1;display:flex;flex-direction:column}
+.reg-table{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:.8rem}
+.reg-table thead{position:sticky;top:0;z-index:10}
+.reg-table th{background:var(--bg2);color:var(--text2);padding:6px 10px;text-align:left;font-weight:500;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.reg-table td{padding:5px 10px;border-bottom:1px solid var(--border);transition:background .3s}
+.reg-table tr:hover td{background:var(--bg4)}
+.reg-table .addr{color:var(--cyan);font-weight:500}
+.reg-table .val{color:var(--text)}
+.reg-table .val.changed{animation:flash .5s ease}
+.reg-table .hex{color:var(--purple)}
+.reg-table .bin{color:var(--text3);font-size:.7rem}
+.reg-table .edit-cell{cursor:pointer;position:relative}
+.reg-table .edit-cell:hover{color:var(--amber)}
+@keyframes flash{0%{background:rgba(0,230,118,.15)}100%{background:transparent}}
+
+/* Sidebar */
+.sidebar{background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+@media(max-width:900px){.sidebar{border-left:none;border-top:1px solid var(--border)}}
+.sidebar-section{padding:16px;border-bottom:1px solid var(--border)}
+.sidebar-section h3{font-size:.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sidebar-section h3::before{content:'';width:3px;height:12px;border-radius:2px;background:var(--green)}
+
+/* Form elements */
+.form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.form-row label{font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.form-row input,.form-row select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:var(--radius-sm);font-size:.8rem;font-family:var(--font-mono);transition:border .2s}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:var(--green)}
+.btn{padding:8px 16px;border:none;border-radius:var(--radius-sm);font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;width:100%}
+.btn-primary{background:linear-gradient(135deg,var(--green2),var(--green));color:#000}
+.btn-primary:hover{box-shadow:0 0 16px rgba(0,230,118,.3);transform:translateY(-1px)}
+.btn-danger{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-secondary{background:var(--bg3);border:1px solid var(--border);color:var(--text2)}
+.btn-secondary:hover{border-color:var(--text2);color:var(--text)}
+
+/* Toggle switch */
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer}
+.toggle input{display:none}
+.toggle .slider{width:36px;height:20px;background:var(--bg);border:1px solid var(--border);border-radius:10px;position:relative;transition:all .2s}
+.toggle .slider::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text3);transition:all .2s}
+.toggle input:checked+.slider{background:var(--green);border-color:var(--green)}
+.toggle input:checked+.slider::after{left:18px;background:#000}
+.toggle span{font-size:.8rem;color:var(--text2)}
+
+/* Stats footer */
+.footer{background:var(--bg2);border-top:1px solid var(--border);padding:8px 24px;display:flex;gap:24px;font-size:.72rem;color:var(--text3);font-family:var(--font-mono)}
+.footer .stat{display:flex;align-items:center;gap:5px}
+.footer .stat-val{color:var(--text2);font-weight:500}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;padding:10px 18px;border-radius:var(--radius);font-size:.8rem;color:#fff;z-index:1000;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--green2)}
+.toast.error{background:var(--red)}
+
+/* Inline edit input */
+.inline-edit{background:var(--bg);border:1px solid var(--green);color:var(--green);padding:2px 6px;border-radius:3px;font-family:var(--font-mono);font-size:.8rem;width:80px;outline:none}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border2)}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header" id="header">
+  <h1>⚡ ModbusIM-RS</h1>
+  <span class="subtitle">PLC Simulator</span>
+  <div class="status-pills">
+    <div class="pill"><span class="dot on" id="modbus-dot"></span><span id="modbus-status">Modbus TCP</span></div>
+    <div class="pill"><span class="dot on"></span>REST API</div>
+    <div class="pill" id="clients-pill">👥 <span id="clients-count">0</span> clients</div>
+  </div>
+</header>
+
+<!-- Main -->
+<div class="main">
+  <div style="display:flex;flex-direction:column;overflow:hidden">
+    <!-- Tabs -->
+    <div class="tabs" id="reg-tabs">
+      <div class="tab active" data-type="HoldingRegister" id="tab-holding">Holding Registers</div>
+      <div class="tab" data-type="InputRegister" id="tab-input">Input Registers</div>
+      <div class="tab" data-type="Coil" id="tab-coil">Coils</div>
+      <div class="tab" data-type="DiscreteInput" id="tab-discrete">Discrete Inputs</div>
+    </div>
+
+    <!-- Grid controls -->
+    <div class="grid-controls">
+      <label>Start:</label>
+      <input type="number" id="start-addr" value="0" min="0" style="width:70px">
+      <label>Count:</label>
+      <input type="number" id="reg-count" value="100" min="1" max="500" style="width:60px">
+      <label>Format:</label>
+      <select id="display-format">
+        <option value="dec">Decimal</option>
+        <option value="hex">Hex</option>
+        <option value="bin">Binary</option>
+        <option value="signed">Signed</option>
+      </select>
+      <button onclick="fetchRegisters()" id="btn-refresh">↻ Refresh</button>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
+        <label class="toggle" id="auto-poll-toggle">
+          <input type="checkbox" id="auto-poll" checked>
+          <div class="slider"></div>
+          <span>Auto</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Register grid -->
+    <div class="grid-panel" id="grid-panel">
+      <table class="reg-table">
+        <thead><tr><th style="width:80px">Address</th><th>Value</th><th>Hex</th><th>Binary</th></tr></thead>
+        <tbody id="reg-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <!-- Write panel -->
+    <div class="sidebar-section" id="write-panel">
+      <h3>Write Register</h3>
+      <div class="form-row">
+        <label>Register Type</label>
+        <select id="w-type">
+          <option value="HoldingRegister">Holding Register</option>
+          <option value="Coil">Coil</option>
+          <option value="InputRegister">Input Register</option>
+          <option value="DiscreteInput">Discrete Input</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Address</label>
+        <input type="number" id="w-addr" value="0" min="0">
+      </div>
+      <div class="form-row">
+        <label>Value</label>
+        <input type="number" id="w-value" value="0" min="0" max="65535">
+      </div>
+      <button class="btn btn-primary" onclick="writeRegister()" id="btn-write">⚡ Write</button>
+    </div>
+
+    <!-- Config panel -->
+    <div class="sidebar-section" id="config-panel">
+      <h3>Configuration</h3>
+      <div class="form-row">
+        <label>Response Delay (ms)</label>
+        <input type="number" id="c-delay" value="0" min="0">
+      </div>
+      <div class="form-row">
+        <label class="toggle">
+          <input type="checkbox" id="c-disable-writes">
+          <div class="slider"></div>
+          <span>Disable Writes</span>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>PDU Size</label>
+        <input type="number" id="c-pdu" value="252" min="1">
+      </div>
+      <button class="btn btn-secondary" onclick="saveConfig()" id="btn-config" style="margin-bottom:8px">Save Config</button>
+      <button class="btn btn-danger" onclick="clearRegisters()" id="btn-clear">🗑 Clear All Registers</button>
+    </div>
+
+    <!-- Info -->
+    <div class="sidebar-section" style="flex:1">
+      <h3>About</h3>
+      <p style="font-size:.75rem;color:var(--text3);line-height:1.5">
+        <strong style="color:var(--text2)">ModbusIM-RS</strong> is a cross-platform Modbus TCP PLC simulator.
+        Supports FC 01–06, 0F, 10, 16.<br><br>
+        Modbus TCP: <span style="color:var(--cyan)">port 502</span><br>
+        Dashboard: <span style="color:var(--cyan)">port 3000</span>
+      </p>
+    </div>
+  </aside>
+</div>
+
+<!-- Footer -->
+<footer class="footer" id="footer">
+  <div class="stat">📥 RX: <span class="stat-val" id="st-rx">0</span></div>
+  <div class="stat">📤 TX: <span class="stat-val" id="st-tx">0</span></div>
+  <div class="stat">⚠️ ERR: <span class="stat-val" id="st-err">0</span></div>
+  <div class="stat">⏱ Uptime: <span class="stat-val" id="st-uptime">0s</span></div>
+  <div class="stat" style="margin-left:auto">🔄 <span class="stat-val" id="poll-indicator">polling...</span></div>
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const API = '';
+let currentType = 'HoldingRegister';
+let prevValues = {};
+let pollTimer = null;
+const POLL_INTERVAL = 1500;
+
+// ---------------------------------------------------------------------------
+// DOM refs
+// ---------------------------------------------------------------------------
+const $body = document.getElementById('reg-body');
+const $start = document.getElementById('start-addr');
+const $count = document.getElementById('reg-count');
+const $format = document.getElementById('display-format');
+const $autoPoll = document.getElementById('auto-poll');
+const $toast = document.getElementById('toast');
+
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+document.getElementById('reg-tabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  currentType = tab.dataset.type;
+  prevValues = {};
+  fetchRegisters();
+});
+
+// ---------------------------------------------------------------------------
+// Format helpers
+// ---------------------------------------------------------------------------
+function fmtVal(v, fmt) {
+  switch(fmt) {
+    case 'hex': return '0x' + v.toString(16).toUpperCase().padStart(4,'0');
+    case 'bin': return v.toString(2).padStart(16,'0');
+    case 'signed': return v > 32767 ? (v - 65536).toString() : v.toString();
+    default: return v.toString();
+  }
+}
+function fmtHex(v) { return '0x' + v.toString(16).toUpperCase().padStart(4,'0'); }
+function fmtBin(v) { return v.toString(2).padStart(16,'0'); }
+function fmtUptime(s) {
+  if (s < 60) return s + 's';
+  if (s < 3600) return Math.floor(s/60) + 'm ' + (s%60) + 's';
+  const h = Math.floor(s/3600); const m = Math.floor((s%3600)/60);
+  return h + 'h ' + m + 'm';
+}
+
+// ---------------------------------------------------------------------------
+// Toast notification
+// ---------------------------------------------------------------------------
+function showToast(msg, type='success') {
+  $toast.textContent = msg;
+  $toast.className = 'toast ' + type + ' show';
+  setTimeout(() => $toast.classList.remove('show'), 2500);
+}
+
+// ---------------------------------------------------------------------------
+// Fetch registers
+// ---------------------------------------------------------------------------
+async function fetchRegisters() {
+  const start = parseInt($start.value) || 0;
+  const count = parseInt($count.value) || 100;
+  try {
+    const r = await fetch(`${API}/api/registers/${currentType}/${start}/${count}`);
+    if (!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+    renderGrid(data.values, start);
+  } catch(e) {
+    console.error('Fetch error:', e);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Render register grid
+// ---------------------------------------------------------------------------
+function renderGrid(values, startAddr) {
+  const fmt = $format.value;
+  const isCoilType = currentType === 'Coil' || currentType === 'DiscreteInput';
+  let html = '';
+  for (let i = 0; i < values.length; i++) {
+    const addr = startAddr + i;
+    const v = values[i];
+    const key = currentType + ':' + addr;
+    const changed = prevValues[key] !== undefined && prevValues[key] !== v;
+    prevValues[key] = v;
+    const cls = changed ? ' changed' : '';
+
+    if (isCoilType) {
+      const boolStr = v ? '<span style="color:var(--green)">ON</span>' : '<span style="color:var(--text3)">OFF</span>';
+      html += `<tr>
+        <td class="addr">${addr.toString().padStart(5,'0')}</td>
+        <td class="val edit-cell${cls}" data-addr="${addr}" onclick="inlineEdit(this,${addr})">${boolStr}</td>
+        <td class="hex">${v}</td>
+        <td class="bin">${v ? '1' : '0'}</td>
+      </tr>`;
+    } else {
+      html += `<tr>
+        <td class="addr">${addr.toString().padStart(5,'0')}</td>
+        <td class="val edit-cell${cls}" data-addr="${addr}" onclick="inlineEdit(this,${addr})">${fmtVal(v, fmt)}</td>
+        <td class="hex">${fmtHex(v)}</td>
+        <td class="bin">${fmtBin(v)}</td>
+      </tr>`;
+    }
+  }
+  $body.innerHTML = html;
+}
+
+// ---------------------------------------------------------------------------
+// Inline edit
+// ---------------------------------------------------------------------------
+function inlineEdit(cell, addr) {
+  if (cell.querySelector('.inline-edit')) return;
+  const old = cell.textContent.trim();
+  const inp = document.createElement('input');
+  inp.className = 'inline-edit';
+  inp.value = old;
+  inp.type = 'number';
+  cell.textContent = '';
+  cell.appendChild(inp);
+  inp.focus();
+  inp.select();
+
+  const commit = async () => {
+    const val = parseInt(inp.value);
+    if (isNaN(val)) { fetchRegisters(); return; }
+    try {
+      const r = await fetch(`${API}/api/registers/write`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({reg_type: currentType, address: addr, value: val})
+      });
+      if (!r.ok) { const e = await r.json(); throw new Error(e.error); }
+      showToast(`[${addr}] = ${val}`);
+      fetchRegisters();
+    } catch(e) {
+      showToast(e.message, 'error');
+      fetchRegisters();
+    }
+  };
+  inp.addEventListener('keydown', e => { if(e.key==='Enter') commit(); if(e.key==='Escape') fetchRegisters(); });
+  inp.addEventListener('blur', commit);
+}
+
+// ---------------------------------------------------------------------------
+// Write register (sidebar form)
+// ---------------------------------------------------------------------------
+async function writeRegister() {
+  const reg_type = document.getElementById('w-type').value;
+  const address = parseInt(document.getElementById('w-addr').value);
+  const value = parseInt(document.getElementById('w-value').value);
+  try {
+    const r = await fetch(`${API}/api/registers/write`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({reg_type, address, value})
+    });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.error); }
+    showToast(`Wrote ${reg_type}[${address}] = ${value}`);
+    fetchRegisters();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+async function loadConfig() {
+  try {
+    const r = await fetch(`${API}/api/config`);
+    const c = await r.json();
+    document.getElementById('c-delay').value = c.response_delay_ms;
+    document.getElementById('c-disable-writes').checked = c.disable_writes;
+    document.getElementById('c-pdu').value = c.pdu_size;
+  } catch(e) { console.error(e); }
+}
+
+async function saveConfig() {
+  try {
+    const body = {
+      response_delay_ms: parseInt(document.getElementById('c-delay').value),
+      disable_writes: document.getElementById('c-disable-writes').checked,
+      pdu_size: parseInt(document.getElementById('c-pdu').value)
+    };
+    const r = await fetch(`${API}/api/config`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error('Failed');
+    showToast('Config saved');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Clear registers
+// ---------------------------------------------------------------------------
+async function clearRegisters() {
+  if (!confirm('Clear ALL registers to zero?')) return;
+  try {
+    await fetch(`${API}/api/registers/clear`, {method:'POST'});
+    showToast('All registers cleared');
+    prevValues = {};
+    fetchRegisters();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Stats polling
+// ---------------------------------------------------------------------------
+async function fetchStats() {
+  try {
+    const r = await fetch(`${API}/api/stats`);
+    const s = await r.json();
+    document.getElementById('st-rx').textContent = s.packets_received;
+    document.getElementById('st-tx').textContent = s.packets_sent;
+    document.getElementById('st-err').textContent = s.errors;
+    document.getElementById('st-uptime').textContent = fmtUptime(s.uptime_secs);
+    document.getElementById('clients-count').textContent = s.connected_clients;
+  } catch(e) {}
+}
+
+// ---------------------------------------------------------------------------
+// Auto-poll loop
+// ---------------------------------------------------------------------------
+function startPoll() {
+  stopPoll();
+  if (!$autoPoll.checked) return;
+  pollTimer = setInterval(() => {
+    fetchRegisters();
+    fetchStats();
+    document.getElementById('poll-indicator').textContent = 'polling...';
+  }, POLL_INTERVAL);
+}
+function stopPoll() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  document.getElementById('poll-indicator').textContent = 'paused';
+}
+
+$autoPoll.addEventListener('change', () => { $autoPoll.checked ? startPoll() : stopPoll(); });
+$format.addEventListener('change', fetchRegisters);
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
+fetchRegisters();
+fetchStats();
+loadConfig();
+startPoll();
+</script>
+</body>
+</html>
