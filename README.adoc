@@ -1,0 +1,72 @@
+// Global settings
+:ascii-ids:
+:encoding: UTF-8
+:lang: pt_PT
+:icons: font
+:toc:
+:toc-placement!:
+:toclevels: 3
+:numbered:
+:stem:
+
+// Github settings
+ifdef::env-github[]
+:imagesdir: https://raw.githubusercontent.com/poolborges/modbus-sim-rs/master/docs/images/
+:tip-caption: :bulb:
+:note-caption: :information_source:
+:important-caption: :heavy_exclamation_mark:
+:caution-caption: :fire:
+:warning-caption: :warning:
+:badges:
+endif::[]
+
+
+[[doc]]
+= ModBus Simulator (Rust Version)
+:author: Copyright (c) 2026 Paulo Borges.
+:revnumber: {app-product-name} {app-version}
+:revdate: {last-update-label} {docdatetime}
+:version-label!:
+:keywords: modbus, TCP/IP, RTU, rs-485, rs-232, PLC, simens, ABB, SCADA, Schneider Electric
+// URIs
+:uri-repo: https://github.com/poolborges/modbus-sim-rs/
+:uri-issues: {uri-repo}/issues
+
+
+ifdef::badges[]
+
+image:https://github.com/poolborges/modbus-sim-rs/actions/workflows/build_windows.yml/badge.svg["Build and Release", link=https://github.com/poolborges/modbus-sim-rs/actions/workflows/build_windows.yml] 
+image:https://img.shields.io/badge/License-GPLv3-blue.svg["License: GPL v3", link="https://opensource.org/licenses/GPL-3.0"]
+
+== Release and Download
+
+image:https://img.shields.io/github/release-date-pre/poolborges/modbus-sim-rs.svg["GitHub pre-release", link="https://github.com/poolborges/modbus-sim-rs/releases"]
+image:https://img.shields.io/github/release/poolborges/modbus-sim-rs.svg["GitHub release", link="https://github.com/poolborges/modbus-sim-rs/releases"]
+image:https://img.shields.io/github/downloads/poolborges/modbus-sim-rs/total["GitHub all releases", link="https://github.com/poolborges/modbus-sim-rs/releases"]
+
+endif::[]
+
+NOTE: Generated: {localdate} {localtime}
+NOTE: Build with: Google Antigravity (AI Models)
+
+[[doc.summary]]
+== Summary
+
+ModBus Simulator (modbus-SIM-RS) is a simple and easy to use Modbus TCP/RTU simulator written in Rust. 
+It allows you to simulate Modbus devices and test your Modbus clients without the need for physical hardware.
+
+
+image::modbus-SIM-RS-screen-01.png[Modbus Simulator :: Screenshot, width=800, align=center]
+
+== Run with cargo 
+
+
+----
+cargo run --release
+----
+
+
+
+⚙️  Modbus TCP engine bound to: 0.0.0.0:5502
+🌍 Web dashboard:  http://127.0.0.1:3000
+📡 REST API base:  http://127.0.0.1:3000/api/
