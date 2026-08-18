@@ -47,7 +47,6 @@ image:https://img.shields.io/github/downloads/poolborges/modbus-sim-rs/total["Gi
 endif::[]
 
 NOTE: Generated: {localdate} {localtime}
-NOTE: Build with: Google Antigravity (AI Models)
 
 [[doc.summary]]
 == Summary
@@ -55,6 +54,8 @@ NOTE: Build with: Google Antigravity (AI Models)
 ModBus Simulator (modbus-SIM-RS) is a simple and easy to use Modbus TCP/RTU simulator written in Rust. 
 It allows you to simulate Modbus devices and test your Modbus clients without the need for physical hardware.
 
+
+WARNING: Build with Google Antigravity (AI Models)
 
 image::modbus-SIM-RS-screen-01.png[Modbus Simulator :: Screenshot, width=800, align=center]
 
