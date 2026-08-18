@@ -11,7 +11,7 @@
 
 // Github settings
 ifdef::env-github[]
-:imagesdir: https://raw.githubusercontent.com/poolborges/modbus-sim-rs/master/docs/images/
+:imagesdir: https://raw.githubusercontent.com/poolborges/modbus-simulator-rs/master/docs/images/
 :tip-caption: :bulb:
 :note-caption: :information_source:
 :important-caption: :heavy_exclamation_mark:
@@ -29,20 +29,20 @@ endif::[]
 :version-label!:
 :keywords: modbus, TCP/IP, RTU, rs-485, rs-232, PLC, simens, ABB, SCADA, Schneider Electric
 // URIs
-:uri-repo: https://github.com/poolborges/modbus-sim-rs/
+:uri-repo: https://github.com/poolborges/modbus-simulator-rs/
 :uri-issues: {uri-repo}/issues
 
 
 ifdef::badges[]
 
-image:https://github.com/poolborges/modbus-sim-rs/actions/workflows/build_windows.yml/badge.svg["Build and Release", link=https://github.com/poolborges/modbus-sim-rs/actions/workflows/build_windows.yml] 
+image:https://github.com/poolborges/modbus-simulator-rs/actions/workflows/build_windows.yml/badge.svg["Build and Release", link=https://github.com/poolborges/modbus-simulator-rs/actions/workflows/build_windows.yml] 
 image:https://img.shields.io/badge/License-GPLv3-blue.svg["License: GPL v3", link="https://opensource.org/licenses/GPL-3.0"]
 
 == Release and Download
 
-image:https://img.shields.io/github/release-date-pre/poolborges/modbus-sim-rs.svg["GitHub pre-release", link="https://github.com/poolborges/modbus-sim-rs/releases"]
-image:https://img.shields.io/github/release/poolborges/modbus-sim-rs.svg["GitHub release", link="https://github.com/poolborges/modbus-sim-rs/releases"]
-image:https://img.shields.io/github/downloads/poolborges/modbus-sim-rs/total["GitHub all releases", link="https://github.com/poolborges/modbus-sim-rs/releases"]
+image:https://img.shields.io/github/release-date-pre/poolborges/modbus-simulator-rs.svg["GitHub pre-release", link="https://github.com/poolborges/modbus-simulator-rs/releases"]
+image:https://img.shields.io/github/release/poolborges/modbus-simulator-rs.svg["GitHub release", link="https://github.com/poolborges/modbus-simulator-rs/releases"]
+image:https://img.shields.io/github/downloads/poolborges/modbus-simulator-rs/total["GitHub all releases", link="https://github.com/poolborges/modbus-simulator-rs/releases"]
 
 endif::[]
 
@@ -51,13 +51,13 @@ NOTE: Generated: {localdate} {localtime}
 [[doc.summary]]
 == Summary
 
-ModBus Simulator (modbus-SIM-RS) is a simple and easy to use Modbus TCP/RTU simulator written in Rust. 
+ModBus Simulator (modbus-simulator-rs) is a simple and easy to use Modbus TCP/RTU simulator written in Rust. 
 It allows you to simulate Modbus devices and test your Modbus clients without the need for physical hardware.
 
 
 WARNING: Build with Google Antigravity (AI Models)
 
-image::modbus-SIM-RS-screen-01.png[Modbus Simulator :: Screenshot, width=800, align=center]
+image::modbus-simulator-rs-screen-01.png[Modbus Simulator :: Screenshot, width=800, align=center]
 
 == Run with cargo 
 
