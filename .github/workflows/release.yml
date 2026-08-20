@@ -114,9 +114,6 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          fetch-tags: true
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -127,36 +124,10 @@ jobs:
       - name: List artifacts
         run: ls -R artifacts/
 
-      - name: Generate changelog
-        id: changelog
-        shell: bash
-        run: |
-          # Get the previous tag
-          git fetch --tags --force
-          PREV_TAG=$(git tag --sort=-v:refname | grep -v "^${{ github.ref_name }}$" | head -n1)
-          echo "## What's Changed" > changelog.md
-          echo "" >> changelog.md
-          if [ -n "${PREV_TAG}" ]; then
-            git log "${PREV_TAG}..${{ github.ref_name }}" --pretty=format:"- %s (%h)" >> changelog.md
-          else
-            git log --pretty=format:"- %s (%h)" -20 >> changelog.md
-          fi
-          echo "" >> changelog.md
-          echo "" >> changelog.md
-          echo "## Build Targets" >> changelog.md
-          echo "| Platform | Architecture | Archive |" >> changelog.md
-          echo "|----------|-------------|---------|" >> changelog.md
-          echo "| Linux    | x86_64      | tar.gz  |" >> changelog.md
-          echo "| Linux    | ARM64       | tar.gz  |" >> changelog.md
-          echo "| Windows  | x86_64      | zip     |" >> changelog.md
-          echo "| macOS    | x86_64      | tar.gz  |" >> changelog.md
-          echo "| macOS    | ARM64       | tar.gz  |" >> changelog.md
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          body_path: changelog.md
           draft: false
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
           files: artifacts/*
-          generate_release_notes: false
+          generate_release_notes: true
