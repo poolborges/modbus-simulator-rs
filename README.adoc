@@ -35,7 +35,7 @@ endif::[]
 
 ifdef::badges[]
 
-image:https://github.com/poolborges/modbus-simulator-rs/actions/workflows/build_windows.yml/badge.svg["Build and Release", link=https://github.com/poolborges/modbus-simulator-rs/actions/workflows/build_windows.yml] 
+image:https://github.com/poolborges/modbus-simulator-rs/actions/workflows/release.yml/badge.svg["Build and Release", link=https://github.com/poolborges/modbus-simulator-rs/actions/workflows/release.yml] 
 image:https://img.shields.io/badge/License-GPLv3-blue.svg["License: GPL v3", link="https://opensource.org/licenses/GPL-3.0"]
 
 == Release and Download
@@ -59,7 +59,52 @@ WARNING: Build with Google Antigravity (AI Models)
 
 image::modbus-simulator-rs-screen-01.png[Modbus Simulator :: Screenshot, width=800, align=center]
 
-== Run with cargo 
+== Downloads
+
+Pre-built binaries are available for every release on the https://github.com/poolborges/modbus-simulator-rs/releases[GitHub Releases] page.
+
+[cols="1,1,1,1", options="header"]
+|===
+| Platform
+| Architecture
+| Archive
+| Status
+
+| Linux
+| x86_64
+| `.tar.gz`
+| image:https://img.shields.io/badge/supported-✓-brightgreen[]
+
+| Linux
+| ARM64 (aarch64)
+| `.tar.gz`
+| image:https://img.shields.io/badge/supported-✓-brightgreen[]
+
+| Windows
+| x86_64
+| `.zip`
+| image:https://img.shields.io/badge/supported-✓-brightgreen[]
+
+| macOS
+| x86_64 (Intel)
+| `.tar.gz`
+| image:https://img.shields.io/badge/supported-✓-brightgreen[]
+
+| macOS
+| ARM64 (Apple Silicon)
+| `.tar.gz`
+| image:https://img.shields.io/badge/supported-✓-brightgreen[]
+|===
+
+TIP: Download the archive for your platform, extract it, and run the `modbusim-rs` binary. The `static/` directory with the web dashboard is bundled inside the archive.
+
+== Build from Source
+
+=== Prerequisites
+
+* https://www.rust-lang.org/tools/install[Rust toolchain] (stable)
+
+=== Run with cargo 
 
 
 ----
@@ -68,6 +113,6 @@ cargo run --release
 
 
 
-⚙️  Modbus TCP engine bound to: 0.0.0.0:5502
-🌍 Web dashboard:  http://127.0.0.1:3000
-📡 REST API base:  http://127.0.0.1:3000/api/
+* ⚙️  Modbus TCP engine bound to: 0.0.0.0:5502
+* 🌍 Web dashboard:  http://127.0.0.1:3000
+* 📡 REST API base:  http://127.0.0.1:3000/api/

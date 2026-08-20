@@ -1,0 +1,159 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  BINARY_NAME: modbusim-rs
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux x86_64
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+
+          # Linux ARM64
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+            cross: true
+
+          # Windows x86_64
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
+
+          # macOS x86_64
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+
+          # macOS ARM64 (Apple Silicon)
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install cross-compilation tools (Linux ARM64)
+        if: matrix.cross
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> $GITHUB_ENV
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Determine binary path
+        id: bin
+        shell: bash
+        run: |
+          if [[ "${{ matrix.target }}" == *"windows"* ]]; then
+            echo "path=target/${{ matrix.target }}/release/${BINARY_NAME}.exe" >> $GITHUB_OUTPUT
+            echo "name=${BINARY_NAME}.exe" >> $GITHUB_OUTPUT
+          else
+            echo "path=target/${{ matrix.target }}/release/${BINARY_NAME}" >> $GITHUB_OUTPUT
+            echo "name=${BINARY_NAME}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Package archive (tar.gz)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          STAGING="${BINARY_NAME}-${{ github.ref_name }}-${{ matrix.target }}"
+          mkdir -p "${STAGING}"
+          cp "${{ steps.bin.outputs.path }}" "${STAGING}/"
+          cp README.adoc "${STAGING}/" 2>/dev/null || true
+          cp -r static "${STAGING}/" 2>/dev/null || true
+          tar czf "${STAGING}.tar.gz" "${STAGING}"
+          echo "ASSET=${STAGING}.tar.gz" >> $GITHUB_ENV
+
+      - name: Package archive (zip)
+        if: matrix.archive == 'zip'
+        shell: bash
+        run: |
+          STAGING="${BINARY_NAME}-${{ github.ref_name }}-${{ matrix.target }}"
+          mkdir -p "${STAGING}"
+          cp "${{ steps.bin.outputs.path }}" "${STAGING}/"
+          cp README.adoc "${STAGING}/" 2>/dev/null || true
+          cp -r static "${STAGING}/" 2>/dev/null || true
+          7z a "${STAGING}.zip" "${STAGING}"
+          echo "ASSET=${STAGING}.zip" >> $GITHUB_ENV
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BINARY_NAME }}-${{ matrix.target }}
+          path: ${{ env.ASSET }}
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: List artifacts
+        run: ls -R artifacts/
+
+      - name: Generate changelog
+        id: changelog
+        shell: bash
+        run: |
+          # Get the previous tag
+          git fetch --tags --force
+          PREV_TAG=$(git tag --sort=-v:refname | grep -v "^${{ github.ref_name }}$" | head -n1)
+          echo "## What's Changed" > changelog.md
+          echo "" >> changelog.md
+          if [ -n "${PREV_TAG}" ]; then
+            git log "${PREV_TAG}..${{ github.ref_name }}" --pretty=format:"- %s (%h)" >> changelog.md
+          else
+            git log --pretty=format:"- %s (%h)" -20 >> changelog.md
+          fi
+          echo "" >> changelog.md
+          echo "" >> changelog.md
+          echo "## Build Targets" >> changelog.md
+          echo "| Platform | Architecture | Archive |" >> changelog.md
+          echo "|----------|-------------|---------|" >> changelog.md
+          echo "| Linux    | x86_64      | tar.gz  |" >> changelog.md
+          echo "| Linux    | ARM64       | tar.gz  |" >> changelog.md
+          echo "| Windows  | x86_64      | zip     |" >> changelog.md
+          echo "| macOS    | x86_64      | tar.gz  |" >> changelog.md
+          echo "| macOS    | ARM64       | tar.gz  |" >> changelog.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: changelog.md
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
+          files: artifacts/*
+          generate_release_notes: false
