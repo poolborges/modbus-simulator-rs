@@ -2,6 +2,11 @@
 name = "modbusim-rs"
 version = "0.1.0"
 edition = "2024"
+description = "A cross-platform Modbus TCP/RTU simulator with a web dashboard"
+repository = "https://github.com/poolborges/modbus-simulator-rs"
+license = "GPL-3.0"
+keywords = ["modbus", "simulator", "plc", "scada", "ai-generated"]
+categories = ["simulation", "embedded"]
 
 [dependencies]
 # Async runtime for TCP/Serial handling
